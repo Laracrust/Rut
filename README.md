@@ -2,8 +2,8 @@
 
 [![Latest Version on crates.io](https://img.shields.io/crates/v/laracrust-rut.svg)](https://crates.io/crates/laracrust-rut)
 [![Documentation](https://docs.rs/laracrust-rut/badge.svg)](https://docs.rs/laracrust-rut)
-[![Latest stable test run](https://github.com/Laracrust/Rut-Rust/workflows/Tests/badge.svg)](https://github.com/Laracrust/Rut-Rust/actions)
-[![Codecov coverage](https://codecov.io/gh/Laracrust/Rut-Rust/graph/badge.svg)](https://codecov.io/gh/Laracrust/Rut-Rust)
+[![Latest stable test run](https://github.com/Laracrust/Rut/workflows/Tests/badge.svg)](https://github.com/Laracrust/Rut/actions)
+[![Codecov coverage](https://codecov.io/gh/Laracrust/Rut/graph/badge.svg)](https://codecov.io/gh/Laracrust/Rut)
 
 Tools to parse, validate and generate Chilean RUT in Laravel Rust.
 

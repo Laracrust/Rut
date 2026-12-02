@@ -5,7 +5,7 @@ edition = "2024"
 rust-version = "1.99"
 license = "MIT"
 description = "Tools to parse, validate and generate Chilean RUT in Laravel Rust."
-repository = "https://github.com/Laracrust/Rut-Rust"
+repository = "https://github.com/Laracrust/Rut"
 
 [features]
 default = ["validation"]

@@ -101,7 +101,7 @@ jobs:
         uses: codecov/codecov-action@v5
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-          slug: Laracrust/Rut-Rust
+          slug: Laracrust/Rut
           files: lcov.info
 
   static_analysis:
