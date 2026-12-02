@@ -1,15 +1,8 @@
 //! Formatting styles for Chilean RUT strings.
 
-use std::str::FromStr;
-
 use serde::{Deserialize, Serialize};
 
 use crate::rut::Rut;
-
-/// Error returned when parsing a [`RutFormat`] from a string fails.
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-#[error("Invalid RUT format `{0}`; expected strict, basic, or raw.")]
-pub struct ParseRutFormatError(pub String);
 
 /// A formatting style for rendering a [`Rut`] as a string.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -35,25 +28,6 @@ impl RutFormat {
             Self::Strict => format_strict(rut),
             Self::Basic => format!("{}-{}", rut.num, rut.vd),
             Self::Raw => format!("{}{}", rut.num, rut.vd),
-        }
-    }
-}
-
-impl FromStr for RutFormat {
-    type Err = ParseRutFormatError;
-
-    /// Parses `"strict"`, `"basic"`, or `"raw"` in any ASCII letter case.
-    ///
-    /// Returns [`ParseRutFormatError`] when `value` does not match a known format name.
-    fn from_str(value: &str) -> Result<Self, Self::Err> {
-        if value.eq_ignore_ascii_case("strict") {
-            Ok(Self::Strict)
-        } else if value.eq_ignore_ascii_case("basic") {
-            Ok(Self::Basic)
-        } else if value.eq_ignore_ascii_case("raw") {
-            Ok(Self::Raw)
-        } else {
-            Err(ParseRutFormatError(value.to_owned()))
         }
     }
 }

@@ -56,7 +56,7 @@ cargo add laracrust-rut --no-default-features
 | `database` | No | `db::Embed` on `Rut`, `database` schema/scope helpers, `RutConfig`, `RutServiceProvider`, and `laravel-rust/database-sqlite` |
 | `full` | No | Both `validation` and `database` (including `RutExists`, `RutUnique`, `NumExists`, `NumUnique`) |
 
-Register `RutServiceProvider` when configuring your application so environment variables populate the package defaults at boot:
+Register `RutServiceProvider` when configuring your application to register `RutConfig` defaults and apply them at boot:
 
 ```rust
 use laracrust_rut::RutServiceProvider;
@@ -221,7 +221,7 @@ assert_eq!(serde_json::to_string(&from_str)?, r#""18.765.432-7""#);
 
 > [!TIP]
 >
-> You can change the global format [in the configuration](#default-rut-format).
+> You can change the global format [in the configuration](#configuration).
 
 ## Validating a RUT
 
@@ -383,7 +383,7 @@ struct RegisterByNum {
 
 ### Dummy RUTs Blacklist
 
-While developing, you may use dummy RUTs like `11.111.111-1` or `88.888.888-8`. These are mathematically valid, so you can reject them in production by setting `RUT_BLACKLIST_DUMMY_RUTS=true` (see [Blacklist dummy RUTs](#blacklist-dummy-ruts)) or enabling the flag in `with_config` when running in production.
+While developing, you may use dummy RUTs like `11.111.111-1` or `88.888.888-8`. These are mathematically valid, so you can reject them in production by setting `blacklist_dummy_ruts: true` on `RutConfig` in `with_config` (see [Configuration](#configuration)).
 
 With the blacklist enabled, validation rules reject dummy RUTs before hitting the database.
 
@@ -523,9 +523,9 @@ assert!(sii.is_valid());
 
 ## Configuration
 
-`RutConfig` derives `laravel::config::Section` and reads four environment variables automatically when `RutServiceProvider` is registered. `RutServiceProvider::boot()` applies `RutConfig` to `laracrust_rut::globals` once at boot (running lazily when `app.boot().await` or request handling executes). Invalid environment values fail application startup during `try_create()` with `StartupError::Env` before `boot()` runs.
+`RutConfig` is a plain Rust struct registered with `RutConfig::default()` by `RutServiceProvider`. Configuration is code-driven rather than environment-variable-driven. `RutServiceProvider::boot()` applies `RutConfig` to `laracrust_rut::globals` once at boot (running lazily when `app.boot().await` or request handling executes).
 
-You can also override any field programmatically in `with_config`:
+Override the full struct in `with_config` using `config.set(...)` (or spread defaults with `..RutConfig::default()`):
 
 ```rust
 use laracrust_rut::{RutConfig, RutFormat, RutServiceProvider};
@@ -535,46 +535,41 @@ Application::configure()
     .with_providers(|providers| {
         providers.add(RutServiceProvider);
     })
-    .with_config(|config, _env| {
+    .with_config(|config, _| {
+        config.set(RutConfig {
+            format: RutFormat::Basic,
+            uppercase: true,
+            json_format: Some(RutFormat::Raw),
+            blacklist_dummy_ruts: false,
+        });
+    });
+```
+
+To adjust a single field while keeping the remaining defaults, mutate the section directly with `section_mut`:
+
+```rust
+use laracrust_rut::{RutConfig, RutFormat, RutServiceProvider};
+use laravel::Application;
+
+Application::configure()
+    .with_providers(|providers| {
+        providers.add(RutServiceProvider);
+    })
+    .with_config(|config, _| {
         config.section_mut::<RutConfig>().format = RutFormat::Basic;
     });
 ```
 
-### Default RUT Format
-
-```dotenv
-RUT_FORMAT=strict
-```
-
-Accepts `strict`, `basic`, or `raw` (case-insensitive). Defaults to `RutFormat::Strict`. Sets the format used by `Rut::format()` and `Display`.
-
-### JSON format
-
-```dotenv
-RUT_JSON_FORMAT=raw
-```
-
-Optional (`Option<RutFormat>`, unset by default). Accepts `strict`, `basic`, or `raw`. When set, Serde serializes `Rut` using this format while `Display` continues to use `RUT_FORMAT`. When unset, Serde falls back to `RUT_FORMAT`.
-
-### Blacklist dummy RUTs
-
-```dotenv
-RUT_BLACKLIST_DUMMY_RUTS=false
-```
-
-Defaults to `false`. Set to `true` in production so validation rules reject dummy RUTs in `laracrust_rut::globals::dummy_nums()`.
-
-### Verification Digit Case
-
-```dotenv
-RUT_UPPERCASE=true
-```
-
-Defaults to `true`. Controls whether new `Rut` instances store the `'K'` verification digit in uppercase (`"K"`) or lowercase (`"k"`).
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `format` | `RutFormat` | `RutFormat::Strict` | Default string style (`Strict`, `Basic`, or `Raw`) used by `Rut::format()` and `Display`. |
+| `uppercase` | `bool` | `true` | Controls whether new `Rut` instances store the `'K'` verification digit in uppercase (`"K"`) or lowercase (`"k"`). |
+| `json_format` | `Option<RutFormat>` | `None` | Optional Serde serialization override. When `Some`, Serde uses this format while `Display` continues to use `format`; when `None`, Serde falls back to `format`. |
+| `blacklist_dummy_ruts` | `bool` | `false` | When `true`, validation rules reject dummy RUTs in `laracrust_rut::globals::dummy_nums()`. |
 
 > [!TIP]
 >
-> This setting does not affect database validation rules: `RutExists` and `RutUnique` compare verification digits case-insensitively with `UPPER(...)`.
+> `uppercase` does not affect database validation rules: `RutExists` and `RutUnique` compare verification digits case-insensitively with `UPPER(...)`.
 
 ## Worker compatibility
 
@@ -612,7 +607,7 @@ This port follows Laravel Rust idioms where they diverge from PHP Laravel. The t
 |---|---|---|---|
 | `Rut.vd` storage type | `string` (1 char) | `pub vd: String` (1 char); `char` in `new`, `verify_digit_of`, `split` | `laravel::db::Value` / `Decode` has no `char` column type and `db::Embed` maps fields 1:1 |
 | `database` Cargo feature | Implicit via Laravel DB | `laravel-rust/database-sqlite` | Bare `laravel-rust/database` is a compile error by design without a driver feature |
-| Config enum parsing | PHP `RutFormat` enum in `config/rut.php` | `RutFormat: FromStr` via `#[env("RUT_FORMAT")]` | `laravel::config::Section` parses env vars via `FromStr`; unknown values fail startup with `StartupError::Env` |
+| Configuration | Published `config/rut.php` reading `env()` | Code-set `RutConfig` struct registered by `RutServiceProvider`, overridden in `with_config` | Configuration is code-set via `config.set(RutConfig { .. })` or `config.section_mut::<RutConfig>()`, not environment-driven, mirroring the Spatie pattern |
 | Validation rule implicitness | `rut` rules run on empty values | Non-implicit (`ValidRut`, `StrictRut`); pair with `required` | Follows Laravel Rust `ValidationRule` default (`implicit() == false`) |
 | Validation entry point | `$request->validate([...])` | `request.validate::<T>().await?` on `#[laravel::input]` | `request.parse()` decodes without running declared rules |
 | Database validation rules | Always registered via `Rule::rutExists` / string rules | `RutExists`, `RutUnique`, `NumExists`, `NumUnique` structs behind `#[cfg(feature = "database")]` | `laravel::db` requires a driver feature; rules validate and quote identifiers locally (`db::identifier` is `pub(crate)`) |
@@ -620,7 +615,7 @@ This port follows Laravel Rust idioms where they diverge from PHP Laravel. The t
 | `Generator` entry & collection | `Facades\Generator` returning `Collection` | `Generator::default()` value builder returning `Vec<Rut>` | No Facades or `Collection` wrapper in Laravel Rust |
 | `Generator::make` & errors | `make($n)` throws `LogicException` on any narrow range; `between` allows large ints; 1-value `unique()` can hang | `with_iterations(n)` + `make()`; `IterationsExceedRange` only with `unique()`; `between` clamps to `0..=u32::MAX`; 1-value `unique()` errors cleanly | Eliminates hangs and `u32` truncation while preserving error text |
 | `is_temporal` lower bound | `RutScope::whereRutIsTemporal` uses `COMPANY_BASE` (quirk) | `Rut::is_temporal()` and `database::is_temporal()` use `Rut::TEMPORAL_BASE` (`100_000_000`) | Matches documented SII boundary and exact complement of `is_permanent()` |
-| Custom JSON format callback | `Rut::$jsonFormat = fn (Rut $r) => ...` | `Option<RutFormat>` via `RUT_JSON_FORMAT` / `globals::set_json_format` | Static closures avoid global type erasure; wrap `Rut` for custom JSON shapes |
+| Custom JSON format callback | `Rut::$jsonFormat = fn (Rut $r) => ...` | `Option<RutFormat>` via `RutConfig::json_format` / `globals::set_json_format` | Static closures avoid global type erasure; wrap `Rut` for custom JSON shapes |
 | Model integration | `HasRut` trait + 28 builder macros, `CastRut`, `RutAttribute` | `#[derive(db::Embed)]` typed columns (`User::rut.num`, `User::rut.eq(&rut)`), `database::is_*` helpers, repeated `#[embed(prefix = "...")]` | Dissolved into native Laravel Rust `db::Embed` and typed query columns |
 | Blueprint & Request macros | `$table->rut()`, `$request->rut()` | `database::rut_columns` / `rut_columns_nullable`, typed `#[laravel::input]` + `Rut::parse` | Dissolved into Rust functions and typed request inputs |
 | Exceptions | `InvalidRutException` / `EmptyRutException` | `RutError::{Invalid, Empty { chars }}` | Converts into `laravel::Error` via `?` |

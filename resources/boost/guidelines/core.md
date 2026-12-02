@@ -4,7 +4,7 @@
 - `Rut` implements `Display` and formats in strict format `XX.XXX.XXX-X` (e.g. `"76.123.456-0"`) by default. When a different format is required, use `format_strict()`, `format_basic()`, `format_raw()`, or `format_with(RutFormat::...)`.
 - Keep database representations (`rut_num: u32` and `rut_vd: String`) isolated from user-facing formatted strings (`"12.345.678-K"`).
 
-- `RUT_BLACKLIST_DUMMY_RUTS` (`RutConfig::blacklist_dummy_ruts`) blocks dummy RUTs (like `11.111.111-1`) in validation rules and is opt-in (`false` by default). Ask the developer before enabling dummy RUT blocking. Suggest enabling it only in production (`RUT_BLACKLIST_DUMMY_RUTS=true` in production environments, or conditionally in `with_config`). If unable to ask, do nothing.
+- `RutConfig::blacklist_dummy_ruts` blocks dummy RUTs (like `11.111.111-1`) in validation rules and is opt-in (`false` by default). Configuration is code-set via `with_config` (`config.set(RutConfig { ..RutConfig::default() })` or `config.section_mut::<RutConfig>()`), not environment variables. Ask the developer before enabling dummy RUT blocking. Suggest enabling it only in production inside `with_config` (for example, `config.section_mut::<RutConfig>().blacklist_dummy_ruts = true`). If unable to ask, do nothing.
 
 ## Parsing RUTs
 

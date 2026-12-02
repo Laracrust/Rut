@@ -1,12 +1,12 @@
-//! Environment-driven configuration and `RutServiceProvider` boot tests.
+//! Code-set configuration and `RutServiceProvider` boot tests.
 #![cfg(any(feature = "validation", feature = "database"))]
 
 use std::sync::{Condvar, Mutex, PoisonError};
 
 use laracrust_rut::provider::RutServiceProvider;
-use laracrust_rut::{Rut, RutFormat, globals};
+use laracrust_rut::{Rut, RutConfig, RutFormat, globals};
 use laravel::Application;
-use laravel::foundation::{ApplicationBuilder, StartupError};
+use laravel::foundation::ApplicationBuilder;
 
 static GLOBALS_BUSY: (Mutex<bool>, Condvar) = (Mutex::new(false), Condvar::new());
 
@@ -53,7 +53,7 @@ fn create() -> Application {
     configure().create()
 }
 
-/// Booting with no `RUT_*` environment variables overwrites prior globals with package defaults.
+/// Booting with no configuration overrides overwrites prior globals with package defaults.
 #[laravel::test]
 async fn defaults_overwrite_prior_globals_on_boot() -> laravel::Result<()> {
     let _guard = lock_globals();
@@ -75,18 +75,20 @@ async fn defaults_overwrite_prior_globals_on_boot() -> laravel::Result<()> {
     Ok(())
 }
 
-/// Booting with all four `RUT_*` environment variables maps each setting into [`globals`].
+/// Replacing the entire [`RutConfig`] in `with_config` maps every field into [`globals`] at boot.
 #[laravel::test]
-async fn env_variables_configure_globals_on_boot() -> laravel::Result<()> {
+async fn full_struct_override_configures_globals_on_boot() -> laravel::Result<()> {
     let _guard = lock_globals();
 
     let app = configure()
-        .with_envs([
-            ("RUT_FORMAT", "basic"),
-            ("RUT_UPPERCASE", "false"),
-            ("RUT_JSON_FORMAT", "raw"),
-            ("RUT_BLACKLIST_DUMMY_RUTS", "true"),
-        ])
+        .with_config(|config, _| {
+            config.set(RutConfig {
+                format: RutFormat::Basic,
+                uppercase: false,
+                json_format: Some(RutFormat::Raw),
+                blacklist_dummy_ruts: true,
+            });
+        })
         .create();
     app.boot().await?;
 
@@ -108,20 +110,24 @@ async fn env_variables_configure_globals_on_boot() -> laravel::Result<()> {
     Ok(())
 }
 
-/// An unknown `RUT_FORMAT` value is rejected during application startup before `boot` runs.
+/// Mutating one field via `config.section_mut::<RutConfig>()` applies that change while preserving defaults.
 #[laravel::test]
-fn unknown_rut_format_fails_startup_validation() {
+async fn targeted_section_mut_override_configures_globals_on_boot() -> laravel::Result<()> {
     let _guard = lock_globals();
 
-    let error = configure()
-        .with_envs([("RUT_FORMAT", "diagonal")])
-        .try_create()
-        .expect_err("unknown RUT_FORMAT must fail startup env validation");
+    let app = configure()
+        .with_config(|config, _| {
+            config.section_mut::<RutConfig>().format = RutFormat::Raw;
+        })
+        .create();
+    app.boot().await?;
 
-    assert!(matches!(error, StartupError::Env(_)));
-    let message = error.to_string();
-    assert!(
-        message.contains("RUT_FORMAT") && message.contains("diagonal"),
-        "unexpected startup error: {message}"
-    );
+    let rut = Rut::from_num(18_765_432);
+    assert_eq!(globals::default_format(), RutFormat::Raw);
+    assert_eq!(rut.to_string(), "187654327");
+    assert!(globals::is_uppercase());
+    assert_eq!(globals::json_format(), None);
+    assert!(!globals::blacklist_enabled());
+
+    Ok(())
 }

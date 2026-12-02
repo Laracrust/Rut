@@ -1,4 +1,4 @@
-//! Laravel Rust service provider that discovers [`RutConfig`] and applies it at boot.
+//! Laravel Rust service provider that registers [`RutConfig`] defaults and applies them at boot.
 
 use laravel::config::{Config, Env};
 use laravel::container::Container;
@@ -23,12 +23,12 @@ use crate::globals;
 pub struct RutServiceProvider;
 
 impl ServiceProvider for RutServiceProvider {
-    /// Discovers every [`Section`](derive@laravel::config::Section) derived in this crate from `env`.
+    /// Registers [`RutConfig::default`] before `with_config` callbacks run.
     ///
-    /// Populates [`RutConfig`] before `with_config` callbacks run, so applications can adjust any
-    /// field before boot.
-    fn config(&self, config: &mut Config, env: &Env) {
-        config.discover(env!("CARGO_CRATE_NAME"), env);
+    /// Applications can override fields in `with_config` via `config.set(RutConfig { .. })` or
+    /// `config.section_mut::<RutConfig>()` before boot runs.
+    fn config(&self, config: &mut Config, _env: &Env) {
+        config.set(RutConfig::default());
     }
 
     /// Applies the resolved [`RutConfig`] section to [`crate::globals`].

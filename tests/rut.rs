@@ -148,15 +148,6 @@ fn formats_strict_basic_raw_and_display() {
 }
 
 #[test]
-fn rut_format_from_str_is_case_insensitive() {
-    assert_eq!("strict".parse::<RutFormat>(), Ok(RutFormat::Strict));
-    assert_eq!("STRICT".parse::<RutFormat>(), Ok(RutFormat::Strict));
-    assert_eq!("Basic".parse::<RutFormat>(), Ok(RutFormat::Basic));
-    assert_eq!("RAW".parse::<RutFormat>(), Ok(RutFormat::Raw));
-    assert!("dotted".parse::<RutFormat>().is_err());
-}
-
-#[test]
 fn category_boundaries_match_base_constants_without_requiring_valid_vd() {
     let _guard = lock_globals();
 
