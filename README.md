@@ -595,7 +595,7 @@ This package includes Laravel Boost AI Guidelines for your agents. Also included
 
 The files ship at the same paths as the PHP package, updated to the shipped Rust API:
 
-* `resources/boost/guidelines/core.blade.php`
+* `resources/boost/guidelines/core.md`
 * `resources/boost/skills/validation/SKILL.md`
 * `resources/boost/skills/generation/SKILL.md`
 * `resources/boost/skills/eloquent/SKILL.md`
