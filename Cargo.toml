@@ -1,0 +1,29 @@
+[package]
+name = "laracrust-rut"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+license = "MIT"
+description = "Tools to parse, validate and generate Chilean RUT in Laravel Rust."
+repository = "https://github.com/Laracrust/Rut-Rust"
+
+[features]
+default = ["validation"]
+validation = ["dep:laravel-rust"]
+database = ["dep:laravel-rust", "laravel-rust/database-sqlite"]
+full = ["validation", "database"]
+
+[dependencies]
+laravel-rust = { version = "0.1", default-features = false, optional = true }
+rand = "0.10.4"
+serde = { version = "1", features = ["derive"] }
+thiserror = "2"
+
+[dev-dependencies]
+serde_json = "1"
+
+# Test targets that need the framework declare their features, so
+# `cargo test --no-default-features` skips them instead of failing.
+[[test]]
+name = "rules"
+required-features = ["validation"]
