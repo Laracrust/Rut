@@ -174,10 +174,9 @@ async fn rut_row_exists(
     // written with either case match the uppercased bind, as PHP's `whereRaw("UPPER(...)")` does.
     let condition = match vd_column {
         Some(vd_column) => {
-            let upper_column =
-                laravel::db::expr(laravel::db::raw!(laravel::db::sqlx::AssertSqlSafe(
-                    format!("upper({})", quote_identifier(driver, vd_column))
-                )));
+            let upper_column = laravel::db::expr(laravel::db::raw!(laravel::db::AssertSqlSafe(
+                format!("upper({})", quote_identifier(driver, vd_column))
+            )));
             laravel::db::col(num_column).eq(rut.num) & upper_column.eq(rut.vd.to_ascii_uppercase())
         }
         None => laravel::db::col(num_column).eq(rut.num),

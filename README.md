@@ -26,7 +26,7 @@ Your support allows me to keep this package free, up-to-date and maintainable. A
 ## Requirements
 
 * Rust 1.99 or later (edition 2024)
-* Laravel Rust 0.1 (`laravel-rust`)
+* Laravel Rust 0.3 (`laravel-rust`)
 
 ## Installation
 
@@ -597,7 +597,7 @@ The files ship at the same paths as the PHP package, updated to the shipped Rust
 
 > [!NOTE]
 >
-> `laravel-rust` 0.1.3 does not yet include a package Boost consumer command (equivalent to `php artisan boost:update`). These files are pickup-ready for when framework support lands and are usable directly by AI coding agents reading this repository today.
+> `laravel-rust` 0.3 does not yet include a package Boost consumer command (equivalent to `php artisan boost:update`). These files are pickup-ready for when framework support lands and are usable directly by AI coding agents reading this repository today.
 
 ## Deviations from PHP
 

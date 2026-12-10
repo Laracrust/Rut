@@ -14,7 +14,7 @@ database = ["dep:laravel-rust", "laravel-rust/database-sqlite"]
 full = ["validation", "database"]
 
 [dependencies]
-laravel-rust = { version = "0.2", default-features = false, optional = true }
+laravel-rust = { version = "0.3", default-features = false, optional = true }
 rand = "0.10.4"
 serde = { version = "1", features = ["derive"] }
 thiserror = "2"
