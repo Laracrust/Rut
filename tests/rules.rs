@@ -15,6 +15,14 @@ struct StoreUser {
     rut: String,
 }
 
+/// The input whose numeric field proves a JSON number reaches the rule.
+#[laravel::input]
+#[validate(anyone)]
+struct NumericRutInput {
+    #[validate(ValidRut)]
+    rut: u64,
+}
+
 /// The input the strict-format route validates.
 #[laravel::input]
 #[validate(anyone)]
@@ -37,6 +45,26 @@ async fn store_user(
 ) -> laravel::Result<laravel::axum::Json<String>> {
     let input: StoreUser = request.validate().await?;
     Ok(laravel::axum::Json(input.rut))
+}
+
+/// Echoes the numeric RUT after validation.
+async fn store_numeric(
+    request: laravel::http::Request,
+) -> laravel::Result<laravel::axum::Json<u64>> {
+    let input: NumericRutInput = request.validate().await?;
+    Ok(laravel::axum::Json(input.rut))
+}
+
+/// Boots an application with only the numeric route, which needs no database.
+fn configure_numeric() -> laravel::Application {
+    laravel::Application::configure()
+        .for_testing(env!("CARGO_MANIFEST_DIR"))
+        .with_routing(|routing, _| {
+            routing.web(|route| {
+                route.post("/numeric-ruts", store_numeric);
+            });
+        })
+        .create()
 }
 
 /// Echoes the submitted RUT after the strict rule runs.
@@ -189,6 +217,26 @@ async fn valid_formatted_rut_passes(app: laravel::Application) {
     response.assert_ok();
     response.assert_valid(&[]);
     assert_eq!(response.json(), serde_json::json!("12.345.678-5"));
+}
+
+/// A RUT sent as a JSON number is read by its digits: the last one is the verification digit.
+#[laravel::test(app = configure_numeric)]
+async fn json_number_is_read_as_a_rut(app: laravel::Application) {
+    let response = app
+        .post("/numeric-ruts")
+        .json(serde_json::json!({ "rut": 123456785 }))
+        .await;
+
+    response.assert_ok();
+    assert_eq!(response.json(), serde_json::json!(123456785));
+
+    let response = app
+        .post("/numeric-ruts")
+        .json(serde_json::json!({ "rut": 123456789 }))
+        .await;
+
+    response.assert_status(422);
+    response.assert_invalid_messages(&[("rut", "valid RUT")]);
 }
 
 /// The strict rule rejects a parseable RUT whose raw string is not in strict format.

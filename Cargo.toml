@@ -6,6 +6,7 @@ rust-version = "1.99"
 license = "MIT"
 description = "Tools to parse, validate and generate Chilean RUT in Laravel Rust."
 repository = "https://github.com/Laracrust/Rut"
+include = ["src/**", "resources/**", "Cargo.toml", "README.md", "LICENSE"]
 
 [features]
 default = ["validation"]
@@ -14,7 +15,7 @@ database = ["dep:laravel-rust", "laravel-rust/database-sqlite"]
 full = ["validation", "database"]
 
 [dependencies]
-laravel-rust = { version = "0.3", default-features = false, optional = true }
+laravel-rust = { version = "0.7", default-features = false, optional = true }
 rand = "0.10.4"
 serde = { version = "1", features = ["derive"] }
 thiserror = "2"
