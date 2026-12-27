@@ -29,10 +29,11 @@ const TAKEN_MESSAGE: &str = "The :attribute has already been taken.";
 /// behaves the same here. Returns `None` for values a RUT cannot hold, such as booleans, arrays,
 /// or files, and for strings [`Rut::parse`] cannot split.
 fn submitted_rut(field: &Field<'_>) -> Option<Rut> {
-    match field.value? {
-        InputValue::String(text) => Rut::parse(text).ok(),
-        InputValue::Number(number) => Rut::parse(&number.to_string()).ok(),
-        _ => None,
+    let value = field.value?;
+
+    match value.as_number() {
+        Some(number) => Rut::parse(number.as_str()).ok(),
+        None => Rut::parse(value.as_str()?).ok(),
     }
 }
 
